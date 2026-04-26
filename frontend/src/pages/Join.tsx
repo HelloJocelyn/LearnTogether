@@ -16,6 +16,7 @@ import {
   formatClockInTz,
 } from '../checkinWindow'
 import { useI18n } from '../i18n'
+import { randomId } from '../utils/randomId'
 
 const displayTz = (import.meta.env.VITE_CHECKIN_TZ as string | undefined) ?? 'Asia/Tokyo'
 
@@ -85,7 +86,7 @@ export default function Join() {
         setSessionFlash(
           t('home.checkinRecordedSessionWebrtc', { type: t(`home.status.${result.status}`) }),
         )
-        const clientId = crypto.randomUUID()
+        const clientId = randomId()
         const join = await joinMeeting(clientId, nickname.trim())
         setSubmitting(false)
         navigate('/meeting', {
@@ -134,7 +135,7 @@ export default function Join() {
     setError(null)
     setSubmitting(true)
     try {
-      const clientId = crypto.randomUUID()
+      const clientId = randomId()
       const join = await joinMeeting(clientId, name)
       setOutsideWindow(false)
       setSubmitting(false)

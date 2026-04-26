@@ -2118,6 +2118,10 @@ button.badgeCircle {
 .meetingLocalWrap {
   flex: 0 0 auto;
   width: min(100%, 320px);
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
 }
 
 .meetingLocalVideo,
@@ -2130,9 +2134,8 @@ button.badgeCircle {
   border: 1px solid var(--border);
 }
 
-.meetingLabel {
-  margin-top: 6px;
-  font-size: 13px;
+.meetingLocalVideoBlur {
+  filter: blur(8px);
 }
 
 .meetingRemoteGrid {
@@ -2141,6 +2144,75 @@ button.badgeCircle {
   flex-wrap: wrap;
   gap: 12px;
   min-height: 120px;
+}
+
+.meetingRemoteTile {
+  width: min(100%, 240px);
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+}
+
+.meetingTileTopbar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(10, 10, 10, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+.meetingTileTopLabel {
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meetingTileTopActions {
+  display: flex;
+  gap: 6px;
+}
+
+.meetingControlBtn {
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.1;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.meetingControlBtn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.meetingControlBtn.isActive {
+  background: rgba(99, 102, 241, 0.9);
+  border-color: rgba(129, 140, 248, 0.95);
+  color: #fff;
+}
+
+.meetingLeaveBtn {
+  width: fit-content;
+  padding: 8px 14px;
+  border-color: #f1b8c7;
+  background: linear-gradient(180deg, #fff6f8, #ffe8ee);
+}
+
+.meetingLeaveBtn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffe9ef, #ffdce6);
 }
 
 .meetingHint {

@@ -72,6 +72,10 @@ const dictionaries: Record<Lang, Dict> = {
       'You opened this session’s room (first to join today). Others join the same WebRTC room.',
     'meeting.connecting': 'Connecting camera and signaling…',
     'meeting.you': 'You',
+    'meeting.mute': 'Mute',
+    'meeting.unmute': 'Unmute',
+    'meeting.blurOn': 'Blur background',
+    'meeting.blurOff': 'Clear blur',
     'meeting.meshHint':
       'This build uses a browser mesh (peer-to-peer via signaling). For production SFU traffic, replace signaling with your SFU client.',
     'meeting.leave': 'Leave meeting',
@@ -393,6 +397,10 @@ const dictionaries: Record<Lang, Dict> = {
     'meeting.hostBanner': '你为本日会话打开了房间（今日首位加入者）。其他人会加入同一 WebRTC 房间。',
     'meeting.connecting': '正在连接摄像头与信令…',
     'meeting.you': '你',
+    'meeting.mute': '静音',
+    'meeting.unmute': '取消静音',
+    'meeting.blurOn': '模糊背景',
+    'meeting.blurOff': '取消模糊',
     'meeting.meshHint':
       '当前为浏览器网格（通过信令建立点对点连接）。生产环境若使用 SFU，请将信令替换为你的 SFU 客户端。',
     'meeting.leave': '离开会议',
@@ -720,6 +728,10 @@ const dictionaries: Record<Lang, Dict> = {
       'あなたが今日最初の参加者としてこの部屋を開きました。他の人は同じ WebRTC ルームに参加します。',
     'meeting.connecting': 'カメラとシグナリングに接続中…',
     'meeting.you': '自分',
+    'meeting.mute': 'ミュート',
+    'meeting.unmute': 'ミュート解除',
+    'meeting.blurOn': '背景をぼかす',
+    'meeting.blurOff': 'ぼかしを解除',
     'meeting.meshHint':
       'このビルドはブラウザのメッシュ（シグナリング経由のピアツーピア）です。本番の SFU ではシグナリングを SFU クライアントに差し替えてください。',
     'meeting.leave': 'ミーティングを退出',

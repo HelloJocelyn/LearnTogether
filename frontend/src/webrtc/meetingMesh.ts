@@ -11,6 +11,7 @@ export type SignalPayload =
 export type MeshMeetingCallbacks = {
   onRemoteStream: (peerId: string, stream: MediaStream) => void
   onRemoteGone: (peerId: string) => void
+  onPeerName?: (peerId: string, name: string) => void
   onLog?: (msg: string) => void
 }
 
@@ -22,12 +23,14 @@ export function createMeshMeetingSession(
   wsUrl: string,
   selfId: string,
   iceServers: RTCIceServer[],
-  localStream: MediaStream,
+  localStream: MediaStream | null,
   callbacks: MeshMeetingCallbacks,
 ) {
   const peers = new Map<string, RTCPeerConnection>()
   let ws: WebSocket | null = null
   let closed = false
+  let reconnectTimer: number | null = null
+  let reconnectAttempts = 0
 
   function shouldInitiate(remoteId: string) {
     return selfId < remoteId
@@ -37,8 +40,15 @@ export function createMeshMeetingSession(
     let pc = peers.get(peerId)
     if (pc) return pc
     pc = new RTCPeerConnection({ iceServers })
-    for (const t of localStream.getTracks()) {
-      pc.addTrack(t, localStream)
+    const localTracks = localStream?.getTracks() ?? []
+    if (localTracks.length > 0 && localStream) {
+      for (const t of localTracks) {
+        pc.addTrack(t, localStream)
+      }
+    } else {
+      // Allow receive-only mode when camera/mic capture is unavailable.
+      pc.addTransceiver('audio', { direction: 'recvonly' })
+      pc.addTransceiver('video', { direction: 'recvonly' })
     }
     pc.ontrack = (ev) => {
       if (ev.streams[0]) callbacks.onRemoteStream(peerId, ev.streams[0])
@@ -115,38 +125,70 @@ export function createMeshMeetingSession(
     }
   }
 
-  ws = new WebSocket(wsUrl)
-  ws.onopen = () => log(callbacks, 'Signaling connected')
-  ws.onmessage = (ev) => {
-    let msg: Record<string, unknown>
-    try {
-      msg = JSON.parse(ev.data as string) as Record<string, unknown>
-    } catch {
-      return
+  function connectWebSocket() {
+    if (closed) return
+    ws = new WebSocket(wsUrl)
+    ws.onopen = () => {
+      reconnectAttempts = 0
+      log(callbacks, 'Signaling connected')
     }
-    const type = msg.type as string
-    if (type === 'welcome' || type === 'peer-joined') {
-      const roster = msg.roster as string[] | undefined
-      if (roster) syncRoster(roster)
+    ws.onmessage = (ev) => {
+      let msg: Record<string, unknown>
+      try {
+        msg = JSON.parse(ev.data as string) as Record<string, unknown>
+      } catch {
+        return
+      }
+      const type = msg.type as string
+      if (type === 'welcome' || type === 'peer-joined') {
+        const roster = msg.roster as string[] | undefined
+        if (roster) syncRoster(roster)
+        const names = msg.display_names as Record<string, string> | undefined
+        if (names) {
+          for (const [peerId, name] of Object.entries(names)) {
+            if (peerId && typeof name === 'string') callbacks.onPeerName?.(peerId, name)
+          }
+        }
+      }
+      if (type === 'peer-left') {
+        const left = msg.client_id as string | undefined
+        if (left) closePeer(left)
+        const roster = msg.roster as string[] | undefined
+        if (roster) syncRoster(roster)
+      }
+      if (type === 'signal') {
+        const from = msg.from as string
+        const payload = msg.payload as SignalPayload
+        if (from && payload) void handleSignal(from, payload)
+      }
     }
-    if (type === 'peer-left') {
-      const left = msg.client_id as string | undefined
-      if (left) closePeer(left)
-      const roster = msg.roster as string[] | undefined
-      if (roster) syncRoster(roster)
-    }
-    if (type === 'signal') {
-      const from = msg.from as string
-      const payload = msg.payload as SignalPayload
-      if (from && payload) void handleSignal(from, payload)
+    ws.onerror = () => log(callbacks, 'WebSocket error')
+    ws.onclose = () => {
+      log(callbacks, 'WebSocket closed')
+      ws = null
+      if (closed) return
+      for (const id of [...peers.keys()]) {
+        closePeer(id)
+      }
+      reconnectAttempts += 1
+      const delayMs = Math.min(5000, 500 * reconnectAttempts)
+      reconnectTimer = window.setTimeout(() => {
+        reconnectTimer = null
+        connectWebSocket()
+      }, delayMs)
+      log(callbacks, `Reconnecting signaling in ${delayMs}ms`)
     }
   }
-  ws.onerror = () => log(callbacks, 'WebSocket error')
-  ws.onclose = () => log(callbacks, 'WebSocket closed')
+
+  connectWebSocket()
 
   function close() {
     if (closed) return
     closed = true
+    if (reconnectTimer !== null) {
+      window.clearTimeout(reconnectTimer)
+      reconnectTimer = null
+    }
     try {
       ws?.close()
     } catch {

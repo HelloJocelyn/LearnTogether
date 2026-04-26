@@ -11,6 +11,7 @@ import {
   updateAttendanceImportItems,
 } from '../api'
 import { useI18n } from '../i18n'
+import { randomId } from '../utils/randomId'
 
 type EditableRow = {
   localId: string
@@ -107,7 +108,7 @@ export default function AttendanceImport() {
     setRows((prev) => [
       ...prev,
       {
-        localId: `new-${crypto.randomUUID()}`,
+        localId: `new-${randomId()}`,
         name: '',
         attendance_status: 'unknown',
         roll_number: undefined,
