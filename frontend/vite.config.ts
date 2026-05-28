@@ -64,6 +64,12 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           ws: true,
         },
+        '/livekit': {
+          target: 'http://127.0.0.1:7880',
+          changeOrigin: true,
+          ws: true,
+          rewrite: (path) => path.replace(/^\/livekit/, ''),
+        },
       },
     },
   }

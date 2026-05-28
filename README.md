@@ -170,6 +170,26 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 The backend loads environment variables from `backend/.env` (see `backend/.env.example`). `backend/.env` is gitignored.
 
+**In-app meetings (LiveKit)** need a running LiveKit server and these variables in `backend/.env` (included in `.env.example` for local dev):
+
+| Variable | Local dev value |
+|----------|-----------------|
+| `LIVEKIT_API_KEY` | `devkey` |
+| `LIVEKIT_API_SECRET` | `secret` |
+| `LIVEKIT_PUBLIC_URL` | `ws://localhost:7880` |
+
+From the repo root, start only LiveKit while you run the backend/frontend on the host:
+
+```bash
+docker compose up livekit -d
+```
+
+Restart `uvicorn` after changing `.env`.
+
+The LiveKit container must listen on `0.0.0.0` (see `docker compose` `command: --dev --bind 0.0.0.0`); the default dev bind of `127.0.0.1` breaks Docker port forwarding and shows **Failed to fetch** in the browser.
+
+During `npm run dev`, the Vite server proxies `/livekit` → `localhost:7880`, so the meeting page uses the same host as the UI (works with HTTPS tunnels and `npm run dev:lan`). Optional overrides: `VITE_LIVEKIT_URL` or `VITE_LIVEKIT_USE_PROXY=true` on production builds behind Nginx.
+
 ### Frontend
 
 ```bash

@@ -1,4 +1,13 @@
 services:
+  livekit:
+    image: livekit/livekit-server:v1.8
+    # --bind 0.0.0.0: default --dev listens on 127.0.0.1 only, which breaks Docker port maps
+    command: --dev --bind 0.0.0.0
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "50000-50100:50000-50100/udp"
+
   backend:
     build:
       context: ./backend
@@ -10,10 +19,15 @@ services:
       - ZOOM_MEETING_ID=${ZOOM_MEETING_ID:-}
       - ZOOM_PASSCODE=${ZOOM_PASSCODE:-}
       - ZOOM_JOIN_URL=${ZOOM_JOIN_URL:-}
+      - LIVEKIT_API_KEY=${LIVEKIT_API_KEY:-devkey}
+      - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET:-secret}
+      - LIVEKIT_PUBLIC_URL=${LIVEKIT_PUBLIC_URL:-ws://localhost:7880}
     volumes:
       - backend_data:/data
     ports:
       - "8000:8000"
+    depends_on:
+      - livekit
 
   frontend:
     build:
@@ -22,6 +36,7 @@ services:
         BUILD_MODE: ${BUILD_MODE:-lite}
     depends_on:
       - backend
+      - livekit
     ports:
       - "5173:80"
 
