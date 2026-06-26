@@ -1,0 +1,9 @@
+{
+    "entities": ["Learner", "Concept", "Resource", "Plan"],
+    "relationships": [
+      "learns",
+      "contains",
+      "improves",
+      "schedules"
+    ]
+  }

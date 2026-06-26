@@ -15,7 +15,7 @@ This project is split into **two publishable editions**. The intended model is *
 **Lite is the edition this repository implements today.** It includes everything currently documented and shipped here, for example:
 
 - Check-ins, check-in window configuration, session classification (normal / late / leave / outside)
-- Home (QR to `/join`, Zoom flow, daily hero image when configured, encourage copy)
+- Home (QR to `/join`, in-app **LiveKit SFU** meeting flow, optional Zoom manual join, daily hero image when configured, encourage copy)
 - Members and badges
 - Statistics
 - Settings (check-in window, Zoom, optional daily hero API key, statistics options)
@@ -54,6 +54,7 @@ docker compose up --build
 - Frontend: `http://localhost:5173`
 - Backend API: `http://localhost:8000`
 - API health: `http://localhost:8000/api/health`
+- LiveKit SFU (in-app meetings): WebSocket on `localhost:7880` (proxied at `/livekit` when using the frontend container or Vite dev)
 
 The frontend proxies `/api` to the backend via Nginx, so the UI calls the backend using a relative `/api/...` URL (no CORS setup needed).
 
@@ -98,10 +99,30 @@ bash update-ec2.sh
 
 It will pull latest code, refresh backend dependencies, run `scripts/db-migrate.sh`, rebuild frontend, and restart services.
 
-## QR join + Zoom redirect
+## QR join + in-app meeting
 
 - Home page shows a QR code that points to `/join`
-- `/join` asks for a nickname, saves it via `POST /api/checkins`, then redirects to Zoom
+- `/join` asks for a nickname, saves it via `POST /api/checkins`, then opens the in-app meeting at `/meeting`
+- After a real check-in (`normal` or `late`), Home and Join call `POST /api/meetings/join` and navigate to `/meeting` with a LiveKit room token
+- **Optional Zoom**: Settings and `ZoomManualJoin` still support external Zoom (meeting ID / passcode / join URL via env or check-in window config). Zoom uses Zoom’s own infrastructure; it is separate from the in-app SFU path
+
+### In-app meetings (LiveKit SFU)
+
+Built-in video meetings use an **SFU (Selective Forwarding Unit)** via [LiveKit](https://livekit.io/), not peer-to-peer mesh WebRTC.
+
+| Piece | Role |
+|-------|------|
+| **LiveKit server** | SFU media server (`livekit/livekit-server` in Docker). Each participant uploads one audio/video stream; the server selectively forwards streams to other participants. |
+| **Backend** (`backend/app/meeting_live.py`) | Issues JWT access tokens and tracks daily room metadata (`daily-{YYYY-MM-DD}` in `CHECKIN_TZ`). First joiner of the day is marked `is_host`. |
+| **Frontend** (`frontend/src/webrtc/livekitMeeting.ts`, `/meeting`) | Connects with `livekit-client` to the SFU using `livekit_url` + `token` from the join API. |
+
+**Why SFU (not mesh)?** In a mesh topology each client connects to every other client (N×(N−1) links). An SFU scales better: each client sends one upstream to the server and receives downstreams from the server.
+
+**Not used:** `frontend/src/webrtc/meetingMesh.ts` is legacy mesh/signaling code and is not wired into the app.
+
+**Docker:** `docker compose up --build` starts LiveKit alongside backend and frontend. Nginx proxies `/livekit/` to the LiveKit container (see `frontend/nginx.conf`).
+
+**Local dev without full Docker stack:** start only LiveKit while backend/frontend run on the host (see [Local dev](#local-dev-without-docker) below).
 
 ## Check-in time window (real check-ins)
 
@@ -148,12 +169,14 @@ export CHECKIN_CONFIG_FILE=./config/checkin_window.local.json
 }
 ```
 
-Configure the Zoom meeting URL for the frontend:
+Configure optional Zoom manual join (frontend build-time or server check-in window config):
 
 ```bash
 cd frontend
 echo 'VITE_ZOOM_MEETING_URL=https://zoom.us/j/your_meeting_id' > .env.local
 ```
+
+In-app SFU meetings do **not** use this URL; they require LiveKit env vars (below).
 
 ## Local dev (without Docker)
 
@@ -170,7 +193,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 The backend loads environment variables from `backend/.env` (see `backend/.env.example`). `backend/.env` is gitignored.
 
-**In-app meetings (LiveKit)** need a running LiveKit server and these variables in `backend/.env` (included in `.env.example` for local dev):
+**In-app meetings (LiveKit SFU)** need a running LiveKit server and these variables in `backend/.env` (included in `.env.example` for local dev):
 
 | Variable | Local dev value |
 |----------|-----------------|
