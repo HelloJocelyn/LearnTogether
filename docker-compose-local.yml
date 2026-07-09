@@ -1,0 +1,15 @@
+version: "3.9"
+
+# Local dev only: run LiveKit in Docker; start frontend/backend on the host for hot reload.
+services:
+  livekit:
+    image: livekit/livekit-server:latest
+    container_name: learntogether-livekit-local
+    command: --dev --bind 0.0.0.0
+    ports:
+      - "7880:7880"                     # HTTP/WebSocket signaling
+      - "7881:7881/tcp"                 # TCP fallback
+      # --dev uses a single UDP mux port (7882), not 50000-50100.
+      # That range often conflicts with Microsoft apps (e.g. Teams) on :50085.
+      - "7882:7882/udp"                 # WebRTC media (dev mode)
+    restart: unless-stopped

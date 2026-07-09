@@ -1,0 +1,43 @@
+# 放到 /etc/nginx/sites-available/benkyo.online，然后软链接到 sites-enabled
+# 证书路径以你实际 certbot 生成的为准
+
+server {
+    listen 80;
+    server_name benkyo.online www.benkyo.online;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name benkyo.online www.benkyo.online;
+
+    ssl_certificate     /etc/letsencrypt/live/benkyo.online/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/benkyo.online/privkey.pem;
+
+    # 前端静态文件 (build/export 生成的目录，按你实际路径改)
+    root /var/www/benkyo.online;
+    index index.html;
+
+    location / {
+        try_files $uri $uri.html $uri/ =404;
+    }
+
+    # 后端 API (FastAPI, 容器映射在 127.0.0.1:8000)
+    location /api/ {
+        proxy_pass http://127.0.0.1:8000/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # LiveKit 信令 (WebSocket, 容器映射在 127.0.0.1:7880)
+    location /rtc {
+        proxy_pass http://127.0.0.1:7880;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 3600s;
+    }
+}
