@@ -5,7 +5,7 @@ services:
   livekit:
     image: livekit/livekit-server:latest
     container_name: learntogether-livekit-local
-    command: --dev --bind 0.0.0.0
+    command: --dev --bind 0.0.0.0 --node-ip 127.0.0.1
     ports:
       - "7880:7880"                     # HTTP/WebSocket signaling
       - "7881:7881/tcp"                 # TCP fallback
