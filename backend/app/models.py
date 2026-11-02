@@ -105,3 +105,19 @@ class AchievementBadge(Base):
   )
   certificate_image_filename: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
 
+
+
+class PracticeSubmission(Base):
+  """Photo of a finished exercise set, plus the AI analysis of it."""
+
+  __tablename__ = "practice_submissions"
+
+  id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+  created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+  nickname: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+  image_filename: Mapped[str] = mapped_column(String(255), nullable=False)
+  # pending | done | failed
+  status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+  summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+  analysis_json: Mapped[str] = mapped_column(Text, nullable=False, default="")
+  error: Mapped[str] = mapped_column(Text, nullable=False, default="")

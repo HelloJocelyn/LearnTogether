@@ -40,3 +40,6 @@ docker-compose.override.yml
 # others
 */*.csv
 
+
+backend/data/practice_images/
+.deploy.env

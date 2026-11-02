@@ -1,0 +1,17 @@
+# Install on the server as /etc/systemd/system/learntogether-backend.service
+# Adjust User and paths to match your server.
+
+[Unit]
+Description=LearnTogether backend (FastAPI)
+After=network.target
+
+[Service]
+User=root
+WorkingDirectory=/opt/learntogether/backend
+# Secrets (UPLOAD_API_TOKEN, OPENAI_API_KEY, ...) live in backend/.env, which the app loads itself.
+ExecStart=/opt/learntogether/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

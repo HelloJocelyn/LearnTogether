@@ -4,18 +4,19 @@ import json
 import logging
 import mimetypes
 import os
+import hmac
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlparse
 from typing import Optional
 from zoneinfo import ZoneInfo
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from . import crud, meeting_live, schemas
+from . import crud, meeting_live, practice_service, schemas
 from .schemas import attach_learning_goal_pace, derive_learning_goal_progress
 from .badge_storage import path_for_stored_filename, save_certificate_image
 from .checkin_config import (
@@ -31,7 +32,7 @@ from .checkin_config import (
 )
 from .daily_hero_service import get_daily_hero_response, get_today_hero_image_path
 from .db import get_db, init_db
-from .models import AchievementBadge
+from .models import AchievementBadge, PracticeSubmission
 
 
 app = FastAPI(title="LearnTogether API")
@@ -974,3 +975,85 @@ def delete_learning_goal_api(
     raise HTTPException(status_code=404, detail="learning goal not found")
   return {"ok": True}
 
+
+
+def require_upload_token(authorization: Optional[str] = Header(None)) -> None:
+  """Bearer-token guard for endpoints called from outside the web UI (e.g. iOS Shortcuts)."""
+  expected = os.getenv("UPLOAD_API_TOKEN", "").strip()
+  if not expected:
+    raise HTTPException(status_code=503, detail="UPLOAD_API_TOKEN is not configured on the server")
+  scheme, _, supplied = (authorization or "").partition(" ")
+  if scheme.lower() != "bearer" or not hmac.compare_digest(supplied.strip(), expected):
+    raise HTTPException(status_code=401, detail="invalid or missing bearer token")
+
+
+@app.post(
+  "/api/practice-submissions",
+  response_model=schemas.PracticeSubmissionOut,
+  dependencies=[Depends(require_upload_token)],
+)
+async def create_practice_submission(
+  image: UploadFile = File(...),
+  nickname: str = Form(""),
+  language: str = Form(""),
+  db: Session = Depends(get_db),
+):
+  """Upload a photo of finished exercises; analyzed synchronously (can take ~10-30s)."""
+  data = await image.read()
+  try:
+    filename = practice_service.save_practice_image(content_type=image.content_type, data=data)
+  except ValueError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+  row = crud.create_practice_submission(
+    db,
+    nickname=nickname.strip()[:120],
+    image_filename=filename,
+    created_at=datetime.now(timezone.utc),
+  )
+  try:
+    result = practice_service.analyze_practice_image(
+      data=data, content_type=image.content_type or "image/jpeg", language=language
+    )
+    row = crud.finish_practice_submission(
+      db,
+      row=row,
+      status="done",
+      summary=str(result.get("summary") or "")[:2000],
+      analysis_json=json.dumps(result, ensure_ascii=False),
+    )
+  except Exception as exc:
+    logger.exception("practice analysis failed for submission %s", row.id)
+    row = crud.finish_practice_submission(db, row=row, status="failed", error=str(exc)[:1000])
+  return schemas.practice_submission_to_out(row)
+
+
+@app.get("/api/practice-submissions", response_model=list[schemas.PracticeSubmissionOut])
+def list_practice_submissions(limit: int = 50, db: Session = Depends(get_db)):
+  rows = crud.list_practice_submissions(db, limit=max(1, min(limit, 200)))
+  return [schemas.practice_submission_to_out(r) for r in rows]
+
+
+@app.get("/api/practice-submissions/{submission_id}", response_model=schemas.PracticeSubmissionOut)
+def get_practice_submission(submission_id: int, db: Session = Depends(get_db)):
+  row = db.get(PracticeSubmission, submission_id)
+  if row is None:
+    raise HTTPException(status_code=404, detail="submission not found")
+  return schemas.practice_submission_to_out(row)
+
+
+@app.get("/api/practice-submissions/{submission_id}/image")
+def get_practice_submission_image(submission_id: int, db: Session = Depends(get_db)):
+  row = db.get(PracticeSubmission, submission_id)
+  if row is None:
+    raise HTTPException(status_code=404, detail="submission not found")
+  path = practice_service.path_for_stored_filename(row.image_filename)
+  if not path.is_file():
+    raise HTTPException(status_code=404, detail="image file missing")
+  return FileResponse(path, media_type=mimetypes.guess_type(path.name)[0] or "image/jpeg")
+
+
+@app.delete("/api/practice-submissions/{submission_id}", status_code=204)
+def delete_practice_submission(submission_id: int, db: Session = Depends(get_db)):
+  if not crud.delete_practice_submission(db, submission_id=submission_id):
+    raise HTTPException(status_code=404, detail="submission not found")

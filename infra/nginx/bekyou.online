@@ -1,5 +1,5 @@
-# 放到 /etc/nginx/sites-available/benkyo.online，然后软链接到 sites-enabled
-# 证书路径以你实际 certbot 生成的为准
+# Put in /etc/nginx/sites-available/benkyo.online, then symlink into sites-enabled.
+# Certificate paths: use whatever certbot generated.
 
 server {
     listen 80;
@@ -14,26 +14,31 @@ server {
     ssl_certificate     /etc/letsencrypt/live/benkyo.online/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/benkyo.online/privkey.pem;
 
-    # 前端静态文件 (build/export 生成的目录，按你实际路径改)
+    # Vite build output (synced by deploy.sh)
     root /var/www/benkyo.online;
     index index.html;
 
+    # SPA: unknown paths fall back to index.html so React Router can handle them
     location / {
-        try_files $uri $uri.html $uri/ =404;
+        try_files $uri $uri/ /index.html;
     }
 
-    # 后端 API (FastAPI, 容器映射在 127.0.0.1:8000)
+    # Backend (uvicorn on 127.0.0.1:8000). No trailing slash on proxy_pass:
+    # the backend routes already include the /api prefix.
     location /api/ {
-        proxy_pass http://127.0.0.1:8000/;
+        client_max_body_size 20m;   # phone photos for practice uploads
+        proxy_read_timeout 180s;    # AI analysis can take 10-30s
+        proxy_pass http://127.0.0.1:8000;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # LiveKit 信令 (WebSocket, 容器映射在 127.0.0.1:7880)
-    location /rtc {
-        proxy_pass http://127.0.0.1:7880;
+    # LiveKit signaling: only works once a LiveKit server runs on 127.0.0.1:7880
+    # (not set up yet; in-app meetings are unavailable until then).
+    location /livekit/ {
+        proxy_pass http://127.0.0.1:7880/;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";

@@ -10,6 +10,7 @@ import AttendanceImport from './pages/AttendanceImport'
 import Statistics from './pages/Statistics'
 import Members from './pages/Members'
 import Settings from './pages/Settings'
+import PracticeSubmissions from './pages/PracticeSubmissions'
 import { GoalsBehindInAppBanner } from './components/GoalsBehindInAppBanner'
 import { GoalsBehindNotifyEffect } from './components/GoalsBehindNotifyEffect'
 import { useI18n } from './i18n'
@@ -41,6 +42,7 @@ function Layout() {
             <NavLink to="/statistics">{t('nav.statistics')}</NavLink>
             <NavLink to="/members">{t('nav.members')}</NavLink>
             <NavLink to="/attendance/import">{t('nav.import')}</NavLink>
+            <NavLink to="/practice">{t('nav.practice')}</NavLink>
             {isFullEdition() ? (
               <NavLink to="/learning-goals">{t('nav.goals')}</NavLink>
             ) : null}
@@ -85,6 +87,7 @@ function App() {
               }
             />
           ) : null}
+          <Route path="/practice" element={<PracticeSubmissions />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/join" element={<Join />} />
           <Route path="/meeting" element={<WebRTCMeeting />} />

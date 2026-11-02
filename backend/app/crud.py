@@ -18,6 +18,7 @@ from .models import (
   CheckIn,
   DailyHero,
   Item,
+  PracticeSubmission,
   LearningGoal,
   Member,
 )
@@ -921,3 +922,51 @@ def delete_learning_goal(db: Session, *, goal_id: int) -> bool:
   db.commit()
   return True
 
+
+
+def create_practice_submission(
+  db: Session, *, nickname: str, image_filename: str, created_at: datetime
+) -> PracticeSubmission:
+  row = PracticeSubmission(
+    nickname=nickname, image_filename=image_filename, status="pending", created_at=created_at
+  )
+  db.add(row)
+  db.commit()
+  db.refresh(row)
+  return row
+
+
+def finish_practice_submission(
+  db: Session,
+  *,
+  row: PracticeSubmission,
+  status: str,
+  summary: str = "",
+  analysis_json: str = "",
+  error: str = "",
+) -> PracticeSubmission:
+  row.status = status
+  row.summary = summary
+  row.analysis_json = analysis_json
+  row.error = error
+  db.commit()
+  db.refresh(row)
+  return row
+
+
+def list_practice_submissions(db: Session, *, limit: int = 50) -> list[PracticeSubmission]:
+  stmt = select(PracticeSubmission).order_by(PracticeSubmission.id.desc()).limit(limit)
+  return list(db.scalars(stmt))
+
+
+def delete_practice_submission(db: Session, *, submission_id: int) -> bool:
+  row = db.get(PracticeSubmission, submission_id)
+  if row is None:
+    return False
+  filename = row.image_filename
+  db.delete(row)
+  db.commit()
+  from .practice_service import delete_practice_image
+
+  delete_practice_image(filename)
+  return True

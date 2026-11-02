@@ -278,3 +278,37 @@ def achievement_badge_to_out(row: object) -> AchievementBadgeOut:
     ),
   )
 
+
+
+class PracticeSubmissionOut(BaseModel):
+  id: int
+  created_at: datetime
+  nickname: str
+  status: Literal["pending", "done", "failed"]
+  summary: str
+  error: str
+  image_url: str
+  analysis: Optional[dict[str, Any]] = None
+
+
+def practice_submission_to_out(row: object) -> PracticeSubmissionOut:
+  import json
+
+  analysis: Optional[dict[str, Any]] = None
+  raw = getattr(row, "analysis_json", "") or ""
+  if raw:
+    try:
+      parsed = json.loads(raw)
+      analysis = parsed if isinstance(parsed, dict) else None
+    except ValueError:
+      analysis = None
+  return PracticeSubmissionOut(
+    id=row.id,  # type: ignore[attr-defined]
+    created_at=row.created_at,  # type: ignore[attr-defined]
+    nickname=row.nickname,  # type: ignore[attr-defined]
+    status=row.status,  # type: ignore[attr-defined]
+    summary=row.summary,  # type: ignore[attr-defined]
+    error=row.error,  # type: ignore[attr-defined]
+    image_url=f"/api/practice-submissions/{row.id}/image",  # type: ignore[attr-defined]
+    analysis=analysis,
+  )

@@ -427,3 +427,40 @@ export function deleteLearningGoal(goalId: number) {
   return request<{ ok: boolean }>(`/api/learning-goals/${goalId}`, { method: 'DELETE' })
 }
 
+
+export type PracticeMistake = {
+  question?: string
+  student_answer?: string
+  correct_answer?: string
+  explanation?: string
+}
+
+export type PracticeAnalysis = {
+  subject?: string
+  summary?: string
+  total_questions?: number | null
+  correct_count?: number | null
+  score_percent?: number | null
+  mistakes?: PracticeMistake[]
+  weak_points?: string[]
+  suggestions?: string[]
+}
+
+export type PracticeSubmission = {
+  id: number
+  created_at: string
+  nickname: string
+  status: 'pending' | 'done' | 'failed'
+  summary: string
+  error: string
+  image_url: string
+  analysis: PracticeAnalysis | null
+}
+
+export function listPracticeSubmissions(limit = 50) {
+  return request<PracticeSubmission[]>(`/api/practice-submissions?limit=${limit}`)
+}
+
+export function deletePracticeSubmission(id: number) {
+  return request<void>(`/api/practice-submissions/${id}`, { method: 'DELETE' })
+}
