@@ -59,6 +59,12 @@ export default defineConfig(({ mode }) => {
       host: lanDev ? true : undefined,
       allowedHosts: ['nut-friday-modeling-fair.trycloudflare.com'],
       proxy: {
+        ...(!lanDev && {
+          '/api/workstation': {
+            target: 'http://127.0.0.1:8001',
+            changeOrigin: true,
+          },
+        }),
         '/api': {
           target: 'http://localhost:8000',
           changeOrigin: true,

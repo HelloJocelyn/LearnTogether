@@ -1,0 +1,79 @@
+.workstation-projects {
+  width: min(100% - 32px, 800px);
+  margin: 32px auto;
+  color: #343747;
+}
+
+.workstation-projects h1,
+.workstation-projects h2,
+.workstation-projects p {
+  margin: 0;
+}
+
+.workstation-projects-header,
+.workstation-project-row,
+.workstation-project-actions,
+.workstation-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.workstation-projects-header,
+.workstation-project-row {
+  justify-content: space-between;
+}
+
+.workstation-projects-header {
+  margin-bottom: 20px;
+}
+
+.workstation-project-list {
+  background: #fffdfd;
+  border: 1px solid #dddfe9;
+  border-radius: 8px;
+}
+
+.workstation-project {
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.workstation-project + .workstation-project {
+  border-top: 1px solid #dddfe9;
+}
+
+.workstation-title h2 {
+  font-size: 1.1rem;
+}
+
+.workstation-title span {
+  background: #f1e4ed;
+  color: #713e5d;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: .82rem;
+}
+
+.workstation-project-form,
+.workstation-project-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.workstation-project-form {
+  margin-top: 14px;
+  gap: 12px;
+  max-width: 36rem;
+}
+
+.workstation-project-form input,
+.workstation-project-form select,
+.workstation-project-form textarea {
+  width: 100%;
+  padding: 7px 9px;
+  font: inherit;
+  border: 1px solid #c7c2d3;
+  border-radius: 6px;
+}

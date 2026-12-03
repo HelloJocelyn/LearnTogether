@@ -1,5 +1,10 @@
 # LearnTogether Monorepo (Vite + FastAPI + SQLite)
 
+Personal workstation development on `codex/personal-workstation` is covered in
+the [product design](doc/workstation-product-design.md) and
+[technical architecture and local setup](doc/workstation-technical-architecture.md).
+The original shared study room release is tagged `v1.0.0`; its setup follows below.
+
 Monorepo with:
 
 - `frontend/`: Vite + React (TypeScript), built and served by Nginx

@@ -33,6 +33,7 @@ backend/app.db
 backend/*.db
 *.sqlite
 *.sqlite3
+workstation-backend/.local/
 
 # Docker
 docker-compose.override.yml
