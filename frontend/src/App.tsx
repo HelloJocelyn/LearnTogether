@@ -11,7 +11,6 @@ import Statistics from './pages/Statistics'
 import Members from './pages/Members'
 import Settings from './pages/Settings'
 import PracticeSubmissions from './pages/PracticeSubmissions'
-import WorkstationProjects from './pages/WorkstationProjects'
 import { GoalsBehindInAppBanner } from './components/GoalsBehindInAppBanner'
 import { GoalsBehindNotifyEffect } from './components/GoalsBehindNotifyEffect'
 import { useI18n } from './i18n'
@@ -74,7 +73,6 @@ function App() {
         </>
       ) : null}
       <Routes>
-        <Route path="/workstation/projects" element={<WorkstationProjects />} />
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/statistics" element={<Statistics />} />

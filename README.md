@@ -3,6 +3,7 @@
 Personal workstation development on `codex/personal-workstation` is covered in
 the [product design](doc/workstation-product-design.md) and
 [technical architecture and local setup](doc/workstation-technical-architecture.md).
+Use the [project portfolio](doc/workstation-projects.md) to track all four repositories.
 The original shared study room release is tagged `v1.0.0`; its setup follows below.
 
 Monorepo with:

@@ -1,15 +1,781 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1f6feb" />
-    <meta name="description" content="Learn together — attendance, members, and sessions." />
-    <title>LearnTogether</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5fa">
+<title>自习室 | 个人学习主页</title>
+<style>
+  :root{color-scheme:light;--ink:#343747;--muted:#5d6071;--line:#dddfe9;--bg:#f3f5fa;--accent:#83536e;--accent-dark:#713e5d;--soft:#f1e4ed;--paper:#fffdfefe;--sage:#edf1f6;--serif:"Noto Serif CJK SC","Songti SC","SimSun",Georgia,serif}
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;min-height:100vh;isolation:isolate;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+  .water-backdrop{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .water-backdrop::before{content:"";position:absolute;inset:0;background:url("/personal-water.jpg") repeat center top / 980px auto;opacity:.80}
+  .drifting-petal{position:absolute;top:var(--y);left:var(--x);width:15px;height:9px;border-radius:70% 25% 65% 35%;background:#d9a6bd;opacity:.34;transform:rotate(var(--turn));animation:petal-drift 5s ease-out both}
+  .drifting-petal:nth-child(1){--x:93%;--y:14%;--turn:25deg}
+  .drifting-petal:nth-child(2){--x:57%;--y:26%;--turn:-32deg;width:11px;opacity:.28}
+  .drifting-petal:nth-child(3){--x:87%;--y:76%;--turn:63deg;width:13px}
+  @keyframes petal-drift{from{transform:translate(-15px,-16px) rotate(calc(var(--turn) - 30deg))}to{transform:translate(0,0) rotate(var(--turn))}}
+  h1,h2,h3,p{margin:0}
+  a{color:inherit;text-decoration:none}
+  button,input,textarea,select{font:inherit}
+  button{cursor:pointer}
+  a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .site-layout{display:grid;grid-template-columns:214px minmax(0,1fr);min-height:100vh}
+  .site-header{position:sticky;top:0;height:100dvh;align-self:start;border-right:1px solid #d9dce7b8;background:#fffdffbd}
+  .header-inner{height:100%;overflow:auto;padding:30px 17px}
+  .brand{display:flex;align-items:center;gap:10px;margin:0 8px 33px;font:700 23px/1.2 var(--serif);white-space:nowrap}
+  .brandmark{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:var(--soft);color:var(--accent)}
+  .mobile-menu{display:none}
+  nav,.nav-group{display:grid;gap:3px}
+  .nav-group{margin-top:16px}
+  .nav-label{padding:0 10px 4px;font-size:13px;color:var(--muted)}
+  nav a{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:7px;font-size:14px;color:var(--muted);white-space:nowrap}
+  nav a:hover,nav a[aria-current]{background:var(--soft);color:var(--accent-dark)}
+  nav .icon{width:16px;height:16px}
+  main{width:min(100%,1110px);min-width:0;margin:0 auto;padding:30px 40px 38px}
+  .intro{min-height:228px;display:flex;align-items:center;padding:22px 0 31px;border-bottom:1px solid #d0d4e49c}
+  .intro-copy{max-width:410px}
+  .today{display:block;margin-bottom:12px;color:var(--accent-dark);font-size:14px}
+  .intro-copy p{font-size:16px;max-width:26em;color:#535365}
+  .intro-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  h1,h2{font-family:var(--serif)}
+  h1{font-size:49px;line-height:1.2;margin-bottom:12px}
+  h2{font-size:25px;line-height:1.25}
+  h3{font-size:17px;line-height:1.4}
+  .muted{color:var(--muted)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border:1px solid transparent;border-radius:7px;font-size:14px;font-weight:700;white-space:nowrap}
+  .btn-primary{background:var(--accent);color:white}
+  .btn-primary:hover{background:var(--accent-dark)}
+  .btn-light{background:var(--paper);color:var(--accent-dark);border-color:#e2d4df}
+  .btn-light:hover{background:var(--soft)}
+  .tile-icon{width:38px;height:38px;border-radius:7px;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--accent)}
+  .tile-icon.green{background:var(--sage);color:#4c5d76}
+  .tile-icon.peach{background:#f7e9de;color:#805141}
+  .dashboard{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(265px,1fr);gap:37px;align-items:start;margin-top:34px}
+  .column{display:grid;gap:32px;min-width:0}
+  section{scroll-margin-top:18px;min-width:0}
+  .section-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:13px}
+  .section-title h2{display:flex;align-items:center;gap:9px}
+  .section-title h2 .icon{color:var(--accent)}
+  .section-title small{color:var(--muted);font-size:13px}
+  .roadmap{margin-top:25px}
+  .roadmap-panel{padding:19px 21px;background:#fffdffeb;border:1px solid var(--line);border-radius:8px}
+  .roadmap-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
+  .roadmap-heading h3{font:700 24px/1.3 var(--serif)}
+  .roadmap-heading p{font-size:14px;color:var(--muted)}
+  .roadmap-axis{display:flex;gap:5px;margin:17px 0 9px}
+  .roadmap-axis-group{display:grid;grid-template-columns:repeat(var(--points),minmax(0,1fr));flex:var(--points) 0 0;min-width:0;gap:2px}
+  .roadmap-unit{position:relative;height:11px;border-radius:3px;background:#e6ebf3}
+  .roadmap-unit[data-state="done"]{background:#799688}
+  .roadmap-unit[data-state="current"]{background:#ad738f;outline:1px solid var(--accent-dark);outline-offset:1px}
+  .roadmap-unit[data-state="current"]::before{content:"";position:absolute;left:50%;top:-7px;transform:translateX(-50%);border:4px solid transparent;border-top-color:var(--accent-dark);border-bottom:0}
+  .roadmap-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}
+  .roadmap-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .roadmap-legend .roadmap-unit{width:9px;height:9px;outline-offset:0}
+  .roadmap-legend .roadmap-unit::before{display:none}
+  .roadmap-now{margin-top:14px;padding:9px 11px;border-left:3px solid #bb8fa7;background:#f7edf3;color:var(--accent-dark);overflow-wrap:anywhere;font-size:14px}
+  .roadmap-chapters{display:flex;flex-wrap:wrap;gap:5px;margin-top:14px}
+  .roadmap-chapters button{padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--muted);font-size:13px}
+  .roadmap-chapters button:hover,.roadmap-chapters button[aria-pressed="true"]{background:var(--soft);color:var(--accent-dark);border-color:#dec8d7}
+  .roadmap-chapters small{margin-left:5px;font-size:12px}
+  .roadmap-outline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:10px 0 0;padding:0;list-style:none;color:var(--muted);font-size:13px}
+  .roadmap-outline li{min-width:0;overflow-wrap:anywhere}
+  .roadmap-outline li[data-state="current"]{color:var(--accent-dark);font-weight:700}
+  .learning-title{flex-wrap:wrap}
+  .range-switch{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:7px;background:#fffdffdb}
+  .range-switch button{padding:4px 9px;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:13px;white-space:nowrap}
+  .range-switch button[aria-pressed="true"]{background:var(--soft);color:var(--accent-dark);font-weight:700}
+  .digest{padding:14px 16px;margin-bottom:11px;border:1px solid #e6dae6;border-radius:8px;background:#f6ecf4eb}
+  .digest p{margin-top:4px;color:var(--muted);font-size:14px}
+  .source-note{display:block;margin-top:8px;color:var(--muted);font-size:13px}
+  .shelf-topic+.shelf-topic{margin-top:12px}
+  .shelf-topic summary{display:list-item;cursor:pointer;padding:9px 14px;background:#eef2faee;color:var(--ink);font-weight:700}
+  .shelf-topic summary small{margin-left:8px;font-weight:400;color:var(--muted)}
+  .shelf-topic .row{padding:10px 14px 10px 30px}
+  .rows{background:#fffdffe0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .row{width:100%;border:0;background:transparent;display:flex;align-items:center;gap:14px;text-align:left;color:inherit;padding:15px 16px}
+  .row+.row{border-top:1px solid var(--line)}
+  .row:hover{background:#f8eff6}
+  .row-text{flex:1;min-width:0;overflow-wrap:anywhere}
+  .row-text small{display:block;color:var(--muted);font-size:13px}
+  .date{flex:none;min-width:42px;text-align:center;font-size:13px;color:var(--muted);line-height:1.35}
+  .date strong{display:block;font:700 23px/1.2 Georgia,serif;color:var(--accent-dark)}
+  .leisure-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:9px;padding:4px;border:1px solid var(--line);border-radius:7px;background:#fffdffdb}
+  .leisure-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;padding:7px 5px;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:14px}
+  .leisure-tabs .icon{width:16px;height:16px}
+  .leisure-tabs button[aria-selected="true"]{background:var(--soft);color:var(--accent-dark);font-weight:700}
+  .screening{overflow:hidden;border:1px solid #dce0ed;border-radius:8px;background:#f8f8fdeb}
+  .screening-screen{min-width:0;background:#e9edf6}
+  .screening-empty{display:grid;place-content:center;justify-items:center;gap:6px;min-height:138px;padding:16px;color:#535e77;text-align:center}
+  .screening-empty .icon{width:29px;height:29px}
+  .screening-empty p{font-size:14px}
+  .screening video{display:block;width:100%;aspect-ratio:16/9;background:#242332}
+  .screening [hidden]{display:none}
+  .screening-info{display:grid;gap:8px;padding:13px 14px}
+  .screening-info h3{overflow-wrap:anywhere}
+  .screening-info p{font-size:13px;color:var(--muted)}
+  .screening-info .btn{justify-self:start}
+  .game-card{min-height:190px;position:relative;overflow:hidden;padding:23px;background:#f7eaf2e8;color:var(--ink);border:1px solid #eadce7;border-radius:8px;isolation:isolate}
+  .game-card p{color:#6d4958;font-size:14px;margin:7px 0 19px;max-width:16ch}
+  .game-card h3{font:700 24px/1.3 var(--serif)}
+  .game-card .btn{background:var(--paper);color:var(--accent-dark);border-color:#e2cbd2}
+  .game-card .btn:hover{background:#faeef3}
+  .pixel-grid{display:grid;grid-template-columns:repeat(2,37px);gap:7px;position:absolute;right:22px;bottom:22px;transform:rotate(-9deg);z-index:-1}
+  .pixel-grid i{height:45px;display:grid;place-items:center;background:#d9aabd;border:1px solid #c99ab0;border-radius:5px;color:#69384f;font:700 20px/1 system-ui}
+  .pixel-grid i:nth-child(2n){background:#fffcf5;color:#566b52;border-color:#ead9db}
+  .invest{display:flex;gap:12px;align-items:flex-start;background:#eef3faea;border:1px solid #dfe5f0;border-radius:8px;padding:17px}
+  .invest p{font-size:14px;color:#4e5b71;margin-top:4px}
+  .ledger{margin-top:34px}
+  .ledger .section-title{flex-wrap:wrap}
+  .ledger-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+  .ledger-panel{background:#fffdfff0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .ledger-totals{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:18px;padding:18px}
+  .ledger-totals strong{display:block;font-size:21px;overflow-wrap:anywhere}
+  .ledger-totals small,.ledger-hint{color:var(--muted);font-size:13px}
+  .goal-progress{display:grid;gap:4px}
+  .goal-progress progress{width:100%;height:10px;accent-color:var(--accent)}
+  .ledger-hint{margin-top:9px}
+  .ledger-list{border-top:1px solid var(--line);max-height:360px;overflow:auto}
+  .ledger-list .empty{padding:15px 18px;color:var(--muted);font-size:14px}
+  .ledger-list .row{padding:12px 18px}
+  .ledger-amount{font-weight:700;flex:none}
+  .ledger-amount.saved{color:#286342}
+  .ledger-currency{max-width:7rem}
+  .page-footer{margin-top:32px;padding-top:13px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  dialog{width:min(100% - 32px,510px);max-height:85vh;overflow:auto;padding:24px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);box-shadow:0 16px 60px #4a223829}
+  dialog::backdrop{background:#3c243775}
+  .dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+  .icon-btn{display:grid;place-items:center;width:37px;height:37px;border-radius:7px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+  .form-fields{display:grid;gap:13px}
+  .form-fields label{display:grid;gap:4px;font-size:14px;font-weight:650}
+  input,textarea,select{width:100%;min-width:0;padding:8px 10px;border:1px solid #cbb3bc;border-radius:6px;background:#fff;color:var(--ink)}
+  textarea{resize:vertical}
+  .form-fields [hidden]{display:none}
+  .form-fields .btn{justify-self:start}
+  #detail-body{white-space:pre-wrap;overflow-wrap:anywhere}
+  .game-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
+  .game-board button{aspect-ratio:1;border:1px solid #dfbeca;border-radius:7px;background:var(--soft);color:var(--accent-dark);font-size:26px;font-weight:700}
+  .game-board button[data-matched]{background:var(--sage);color:#355740}
+  @media(max-width:985px){.site-layout{grid-template-columns:176px minmax(0,1fr)}.header-inner{padding-inline:12px}main{padding-inline:25px}.dashboard{gap:22px}.intro{min-height:215px}h1{font-size:42px}.pixel-grid{right:13px;bottom:16px;grid-template-columns:repeat(2,28px)}.pixel-grid i{height:34px}}
+  @media(max-width:805px){.dashboard{grid-template-columns:minmax(0,1fr);gap:26px}.column{gap:26px}}
+  @media(max-width:600px){
+    .site-layout{display:block}.site-header{position:sticky;top:0;z-index:2;height:auto;background:#faf8fdef;border-right:0;border-bottom:1px solid var(--line)}
+    .header-inner{display:flex;align-items:center;gap:9px;padding:8px 16px;overflow:visible}
+    .mobile-menu{display:grid;width:36px;height:36px;place-items:center;background:var(--paper);color:var(--accent-dark);border:1px solid var(--line);border-radius:7px}
+    .brand{margin:0;font-size:20px}.brandmark{display:none}
+    nav{display:none;position:absolute;top:100%;left:0;width:min(82vw,234px);padding:14px;max-height:calc(100dvh - 53px);overflow:auto;background:#fffdfefa;border:1px solid var(--line);box-shadow:0 10px 30px #51526e20}
+    .site-header[data-open] nav{display:grid}
+    main{padding:0 16px 30px}.intro{min-height:193px;padding:21px 0 24px}.today{margin-bottom:8px}h1{font-size:36px;margin-bottom:8px}.intro-actions{margin-top:15px}.intro-copy p{max-width:22em}.dashboard{margin-top:24px}
+    .roadmap{margin-top:20px}.roadmap-panel{padding:14px}.roadmap-axis{gap:3px}.roadmap-axis-group{gap:1px}.roadmap-outline{grid-template-columns:1fr}
+    section{scroll-margin-top:65px}.water-backdrop::before{background-size:620px auto;background-position:57% top}
+    .ledger-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.goal-progress{grid-column:1/-1}.ledger-list .row{gap:8px;padding:10px 12px}.ledger-amount{font-size:14px}
+  }
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.drifting-petal{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="water-backdrop" aria-hidden="true"><span class="drifting-petal"></span><span class="drifting-petal"></span><span class="drifting-petal"></span></div>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 7v14M3 18V5h4a5 5 0 0 1 5 5 5 5 0 0 1 5-5h4v13h-4a5 5 0 0 0-5 3 5 5 0 0 0-5-3z"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="log" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 8h7m-7 4h7m-7 4h4M3 7h4m-4 5h4m-4 5h4"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7 7h10a4 4 0 0 1 4 3l1 5a3 3 0 0 1-5 3l-2-2H9l-2 2a3 3 0 0 1-5-3l1-5a4 4 0 0 1 4-3zm0 3v4m-2-2h4m7 0h.01m3 2h.01"/></symbol>
+  <symbol id="film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 4 2 5-6"/></symbol>
+  <symbol id="wallet" viewBox="0 0 24 24"><path d="M20 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6m19 6h-5a2 2 0 0 0 0 4h5m-5-2h.01"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</svg>
+<div class="site-layout">
+<header class="site-header">
+  <div class="header-inner">
+    <button class="mobile-menu" type="button" aria-label="导航菜单" aria-expanded="false" aria-controls="site-nav"><svg class="icon" aria-hidden="true"><use href="#menu"/></svg></button>
+    <a class="brand" href="#top">
+      <span class="brandmark"><svg class="icon" aria-hidden="true"><use href="#book"/></svg></span>
+      <span>自习室</span>
+    </a>
+    <nav id="site-nav" aria-label="主导航">
+      <a href="#top" aria-current="location"><svg class="icon" aria-hidden="true"><use href="#home"/></svg>主页</a>
+      <div class="nav-group" role="group" aria-labelledby="nav-study">
+        <span class="nav-label" id="nav-study">学习</span>
+        <a href="#roadmap"><svg class="icon" aria-hidden="true"><use href="#chart"/></svg>学习路线</a>
+        <a href="#journal"><svg class="icon" aria-hidden="true"><use href="#log"/></svg>最近在学</a>
+        <a href="#library"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>我的书架</a>
+        <a href="#investing"><svg class="icon" aria-hidden="true"><use href="#chart"/></svg>投资学习</a>
+      </div>
+      <div class="nav-group" role="group" aria-labelledby="nav-life">
+        <span class="nav-label" id="nav-life">生活</span>
+        <a href="#ledger"><svg class="icon" aria-hidden="true"><use href="#wallet"/></svg>生活账本</a>
+        <a href="#arcade"><svg class="icon" aria-hidden="true"><use href="#film"/></svg>放映与游戏</a>
+      </div>
+    </nav>
+  </div>
+</header>
+  <main>
+    <header class="intro">
+      <div class="intro-copy">
+        <time class="today" id="today"></time>
+        <h1>欢迎回来。</h1>
+        <p>回顾最近学过的东西，或者先歇一会儿。</p>
+        <div class="intro-actions">
+          <a class="btn btn-primary" href="#journal"><svg class="icon" aria-hidden="true"><use href="#log"/></svg>看看最近在学</a>
+          <a class="btn btn-light" href="#arcade">休息一下</a>
+        </div>
+      </div>
+    </header>
+    <section class="roadmap" id="roadmap" aria-labelledby="roadmap-title">
+      <div class="section-title"><h2 id="roadmap-title"><svg class="icon" aria-hidden="true"><use href="#chart"/></svg>学习路线</h2><small>示例大纲</small></div>
+      <div class="roadmap-panel">
+        <div class="roadmap-heading"><h3>物理史</h3><p id="roadmap-count"></p></div>
+        <div id="roadmap-axis" class="roadmap-axis" aria-hidden="true"></div>
+        <div class="roadmap-legend" aria-hidden="true">
+          <span><i class="roadmap-unit" data-state="done"></i>已学</span>
+          <span><i class="roadmap-unit" data-state="current"></i>在学</span>
+          <span><i class="roadmap-unit"></i>待学</span>
+        </div>
+        <p id="roadmap-now" class="roadmap-now"></p>
+        <div id="roadmap-chapters" class="roadmap-chapters" role="group" aria-label="查看章节知识点"></div>
+        <ul id="roadmap-outline" class="roadmap-outline" aria-live="polite"></ul>
+      </div>
+    </section>
+    <div class="dashboard">
+      <div class="column">
+        <section id="journal" aria-labelledby="journal-title">
+          <div class="section-title learning-title">
+            <h2 id="journal-title"><svg class="icon" aria-hidden="true"><use href="#log"/></svg>最近在学</h2>
+            <div class="range-switch" id="study-range" role="group" aria-label="回顾时间范围">
+              <button type="button" data-days="7" aria-pressed="true">近 7 天</button>
+              <button type="button" data-days="30" aria-pressed="false">近 30 天</button>
+            </div>
+          </div>
+          <div class="digest" id="study-digest" aria-live="polite"></div>
+          <div class="rows" id="study-updates"></div>
+          <small class="source-note">Notion 笔记预览 · 示例数据</small>
+        </section>
+        <section id="library" aria-labelledby="library-title">
+          <div class="section-title"><h2 id="library-title"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>我的书架</h2><small>按主题浏览</small></div>
+          <div id="study-shelf"></div>
+        </section>
+      </div>
+      <div class="column">
+        <section id="arcade" aria-labelledby="arcade-title">
+          <div class="section-title"><h2 id="arcade-title"><svg class="icon" aria-hidden="true"><use href="#film"/></svg>放映与游戏</h2></div>
+          <div class="leisure-tabs" id="leisure-tabs" role="tablist" aria-label="放映与游戏">
+            <button id="screening-tab" type="button" role="tab" aria-selected="true" aria-controls="screening-panel"><svg class="icon" aria-hidden="true"><use href="#film"/></svg>我的放映</button>
+            <button id="games-tab" type="button" role="tab" aria-selected="false" aria-controls="games-panel" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>小游戏</button>
+          </div>
+          <div id="screening-panel" role="tabpanel" aria-labelledby="screening-tab">
+            <div class="screening">
+              <div class="screening-screen">
+                <div class="screening-empty" id="screening-empty">
+                  <svg class="icon" aria-hidden="true"><use href="#film"/></svg>
+                  <p>片库还没有作品</p>
+                </div>
+                <video id="screening-video" aria-label="本地视频播放器" controls playsinline preload="metadata" hidden></video>
+              </div>
+              <div class="screening-info">
+                <h3 id="screening-title">AI 漫剪剧</h3>
+                <button class="btn btn-light" id="screening-choose" type="button">选择本地视频试播</button>
+                <input id="screening-file" type="file" accept="video/*,.mp4,.webm" hidden>
+                <p id="screening-status" role="status">试播文件只在当前页面播放。</p>
+              </div>
+            </div>
+          </div>
+          <div id="games-panel" role="tabpanel" aria-labelledby="games-tab" hidden>
+            <div class="game-card">
+              <h3>记忆翻牌</h3>
+              <p>找出四组相同的牌。</p>
+              <button id="open-game" class="btn">开始试玩</button>
+              <span class="pixel-grid" aria-hidden="true"><i>+</i><i>◇</i><i>×</i><i>○</i></span>
+            </div>
+          </div>
+        </section>
+        <section id="investing" aria-labelledby="invest-title">
+          <div class="section-title"><h2 id="invest-title">投资学习</h2><small>待添加</small></div>
+          <div class="invest"><span class="tile-icon green"><svg class="icon" aria-hidden="true"><use href="#chart"/></svg></span><div><h3>市场观察与笔记</h3><p>预留给股票基础、财报阅读和投资复盘。</p></div></div>
+        </section>
+      </div>
+    </div>
+    <section class="ledger" id="ledger" aria-labelledby="ledger-title">
+      <div class="section-title">
+        <h2 id="ledger-title"><svg class="icon" aria-hidden="true"><use href="#wallet"/></svg>生活账本</h2>
+        <div class="ledger-actions">
+          <select class="ledger-currency" id="ledger-currency" aria-label="记账币种"><option value="JPY">日元</option><option value="CNY">人民币</option></select>
+          <button class="btn btn-light" id="ledger-goal">设置目标</button>
+          <button class="btn btn-primary" id="ledger-new"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>记一笔</button>
+        </div>
+      </div>
+      <div class="ledger-panel">
+        <div class="ledger-totals" aria-live="polite">
+          <div><small>本月支出</small><strong id="ledger-spent"></strong></div>
+          <div><small>累计存下</small><strong id="ledger-saved"></strong></div>
+          <div class="goal-progress"><small id="ledger-progress-label">攒钱目标</small><strong id="ledger-goal-value"></strong><progress id="ledger-progress" aria-labelledby="ledger-progress-label" max="100" value="0" hidden></progress></div>
+        </div>
+        <div id="ledger-list" class="ledger-list"></div>
+      </div>
+      <p class="ledger-hint">账目仅保存在当前浏览器。日元和人民币分开统计。</p>
+    </section>
+    <footer class="page-footer">自习室 · 学习内容为示例</footer>
+  </main>
+</div>
+<dialog id="detail" aria-labelledby="detail-title">
+  <div class="dialog-head"><h2 id="detail-title"></h2><button class="icon-btn" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <p id="detail-body"></p>
+</dialog>
+<dialog id="game" aria-labelledby="game-title">
+  <div class="dialog-head"><h2 id="game-title">记忆翻牌</h2><button class="icon-btn" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <p id="game-status" class="muted" role="status"></p>
+  <div class="game-board" id="board"></div>
+  <button class="btn btn-light" id="reset-game">重新开始</button>
+</dialog>
+<dialog id="ledger-dialog" aria-labelledby="ledger-dialog-title">
+  <div class="dialog-head"><h2 id="ledger-dialog-title"></h2><button class="icon-btn" type="button" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <form class="form-fields" id="ledger-form">
+    <label>类型<select name="kind"><option value="expense">支出</option><option value="saving">存钱</option></select></label>
+    <label>日期<input type="date" name="date" required></label>
+    <label id="ledger-category">类别<select name="category"><option>餐饮</option><option>交通</option><option>购物</option><option>住房</option><option>学习</option><option>娱乐</option><option>其他</option></select></label>
+    <label><span id="ledger-amount-label">金额</span><input type="number" name="amount" inputmode="decimal" required></label>
+    <label>备注（选填）<input name="note" maxlength="80"></label>
+    <p class="muted" id="ledger-form-error" role="status" hidden></p>
+    <button class="btn btn-primary" type="submit">保存</button>
+  </form>
+</dialog>
+<script>
+  const get = (id) => document.getElementById(id);
+  const today = new Date();
+  get('today').dateTime = localDate();
+  get('today').textContent = new Intl.DateTimeFormat('zh-CN', {month: 'long', day: 'numeric', weekday: 'long'}).format(today);
+  const detail = get('detail');
+  const game = get('game');
+  const roadmap = [
+    {chapter: '力学', points: [
+      {title: '早期的运动观', state: 'done'},
+      {title: '伽利略与落体运动', state: 'current'},
+      {title: '开普勒与行星运动'}, {title: '牛顿运动定律'}, {title: '万有引力'},
+    ]},
+    {chapter: '电磁学', points: [
+      {title: '早期的电与磁'}, {title: '电流的磁效应'}, {title: '电磁感应'}, {title: '麦克斯韦与电磁场'},
+    ]},
+    {chapter: '热学', points: [
+      {title: '温度与测量'}, {title: '热机与效率'}, {title: '能量守恒'}, {title: '熵与统计解释'},
+    ]},
+    {chapter: '相对论', points: [
+      {title: '光速与参考系'}, {title: '狭义相对论'}, {title: '时空观的变化'}, {title: '广义相对论'},
+    ]},
+    {chapter: '量子论', points: [
+      {title: '黑体辐射'}, {title: '光电效应'}, {title: '波粒二象性'},
+    ]},
+  ];
+  const roadmapPoints = roadmap.flatMap(({points}) => points);
+  const roadmapStates = {done: '已学', current: '在学', pending: '待学'};
+  const doneCount = roadmapPoints.filter((point) => point.state === 'done').length;
+  const currentChapter = roadmap.find(({points}) => points.some((point) => point.state === 'current'));
+  const currentPoint = currentChapter.points.find((point) => point.state === 'current');
+  get('roadmap-count').textContent = '已学 ' + doneCount + ' / ' + roadmapPoints.length + ' 个知识点';
+  get('roadmap-now').textContent = '正在学习：' + currentChapter.chapter + ' · ' + currentPoint.title + '（第 ' + (roadmapPoints.indexOf(currentPoint) + 1) + ' 项）';
+
+  function showChapter(chapter) {
+    get('roadmap-chapters').querySelectorAll('button').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.chapter === chapter.chapter));
+    });
+    get('roadmap-outline').setAttribute('aria-label', chapter.chapter + '的知识点');
+    get('roadmap-outline').replaceChildren(...chapter.points.map((point) => {
+      const item = document.createElement('li');
+      const state = point.state || 'pending';
+      item.dataset.state = state;
+      item.textContent = roadmapStates[state] + ' · ' + point.title;
+      return item;
+    }));
+  }
+
+  roadmap.forEach((chapter) => {
+    const group = document.createElement('div');
+    group.className = 'roadmap-axis-group';
+    group.style.setProperty('--points', chapter.points.length);
+    for (const point of chapter.points) {
+      const unit = document.createElement('span');
+      unit.className = 'roadmap-unit';
+      unit.dataset.state = point.state || 'pending';
+      group.append(unit);
+    }
+    get('roadmap-axis').append(group);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.chapter = chapter.chapter;
+    button.textContent = chapter.chapter;
+    const count = document.createElement('small');
+    count.textContent = chapter.points.length + ' 项';
+    button.append(count);
+    button.onclick = () => showChapter(chapter);
+    get('roadmap-chapters').append(button);
+  });
+  showChapter(currentChapter);
+
+  const studyNotes = [
+    {topic: '数学', title: '用图像理解导数', daysAgo: 1, added: false, summary: '补充了割线逐渐变成切线的示意，复习时可以先对照图像，再回看极限定义。'},
+    {topic: '物理', title: '用自由体图分析受力', daysAgo: 3, added: true, summary: '用斜面上的物块练习画受力图，重点分清重力、支持力和摩擦力各自的方向。'},
+    {topic: '数学', title: '从面积理解定积分', daysAgo: 5, added: true, summary: '从矩形近似出发，比较分割变细时面积近似怎样变化。'},
+    {topic: '物理', title: '动量与冲量的关系', daysAgo: 12, added: false, summary: '整理了力随时间变化时，力与时间图像下的面积如何对应冲量。'},
+    {topic: '数学', title: '函数的极限与连续', daysAgo: 24, added: true, summary: '用一组反例区分函数值存在、极限存在和函数在该点连续。'},
+  ];
+
+  function studyRow(note, showDate) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'row';
+    if (showDate) {
+      const updated = new Date(today);
+      updated.setDate(updated.getDate() - note.daysAgo);
+      const date = document.createElement('span');
+      date.className = 'date';
+      date.textContent = (updated.getMonth() + 1) + ' 月';
+      const day = document.createElement('strong');
+      day.textContent = String(updated.getDate()).padStart(2, '0');
+      date.append(day);
+      row.append(date);
+    }
+    const label = document.createElement('span');
+    label.className = 'row-text';
+    const title = document.createElement('strong');
+    title.textContent = note.title;
+    label.append(title);
+    if (showDate) {
+      const meta = document.createElement('small');
+      meta.textContent = note.topic + ' · ' + (note.added ? '新增' : '更新');
+      label.append(meta);
+    }
+    row.append(label);
+    row.onclick = () => {
+      get('detail-title').textContent = note.title;
+      get('detail-body').textContent = note.summary;
+      detail.showModal();
+    };
+    return row;
+  }
+
+  const rangeButtons = [...get('study-range').querySelectorAll('button')];
+  function renderStudyUpdates(days) {
+    rangeButtons.forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.days) === days)));
+    const recent = studyNotes.filter((note) => note.daysAgo < days);
+    const newCount = recent.filter((note) => note.added).length;
+    const heading = document.createElement('strong');
+    heading.textContent = '近 ' + days + ' 天的回顾';
+    const summary = document.createElement('p');
+    summary.textContent = days === 7
+      ? '数学用图像串起导数和定积分，物理开始练习画斜面上的受力图。'
+      : '数学从极限和连续学到导数与积分，物理整理了受力分析和动量变化。';
+    const totals = document.createElement('small');
+    totals.className = 'source-note';
+    totals.textContent = '新增 ' + newCount + ' 篇 · 更新 ' + (recent.length - newCount) + ' 篇';
+    get('study-digest').replaceChildren(heading, summary, totals);
+    get('study-updates').replaceChildren(...recent.map((note) => studyRow(note, true)));
+  }
+  rangeButtons.forEach((button) => button.onclick = () => renderStudyUpdates(Number(button.dataset.days)));
+  renderStudyUpdates(7);
+
+  for (const topic of new Set(studyNotes.map((note) => note.topic))) {
+    const notes = studyNotes.filter((note) => note.topic === topic);
+    const group = document.createElement('details');
+    group.className = 'rows shelf-topic';
+    group.open = true;
+    const heading = document.createElement('summary');
+    heading.textContent = topic;
+    const count = document.createElement('small');
+    count.textContent = notes.length + ' 篇';
+    heading.append(count);
+    group.append(heading, ...notes.map((note) => studyRow(note, false)));
+    get('study-shelf').append(group);
+  }
+
+  document.querySelectorAll('dialog .icon-btn').forEach((button) => {
+    button.onclick = () => button.closest('dialog').close();
+  });
+
+  const nav = [...document.querySelectorAll('nav a')];
+  const siteHeader = document.querySelector('.site-header');
+  const menuToggle = document.querySelector('.mobile-menu');
+  function setMenuOpen(open) {
+    siteHeader.toggleAttribute('data-open', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+  }
+  menuToggle.onclick = () => setMenuOpen(!siteHeader.hasAttribute('data-open'));
+  siteHeader.addEventListener('click', (event) => {
+    if (event.target.closest('a')) setMenuOpen(false);
+  });
+  document.addEventListener('click', (event) => {
+    if (!siteHeader.contains(event.target)) setMenuOpen(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && siteHeader.hasAttribute('data-open')) {
+      setMenuOpen(false);
+      if (menuToggle.getClientRects().length) menuToggle.focus();
+    }
+  });
+  function updateNav() {
+    nav.forEach((link) => {
+      if (link.hash === (location.hash || '#top')) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  addEventListener('hashchange', updateNav);
+  updateNav();
+
+  const leisureTabs = [...get('leisure-tabs').querySelectorAll('[role="tab"]')];
+  const screeningVideo = get('screening-video');
+  const screeningFile = get('screening-file');
+  const screeningStatus = get('screening-status');
+  let screeningUrl;
+
+  function selectLeisureTab(selected) {
+    leisureTabs.forEach((tab) => {
+      const active = tab === selected;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      get(tab.getAttribute('aria-controls')).hidden = !active;
+    });
+    if (selected.id !== 'screening-tab') screeningVideo.pause();
+  }
+  leisureTabs.forEach((tab, index) => {
+    tab.onclick = () => selectLeisureTab(tab);
+    tab.addEventListener('keydown', (event) => {
+      let next;
+      if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = leisureTabs.length - 1;
+      else if (event.key === 'ArrowLeft') next = (index - 1 + leisureTabs.length) % leisureTabs.length;
+      else if (event.key === 'ArrowRight') next = (index + 1) % leisureTabs.length;
+      else return;
+      event.preventDefault();
+      selectLeisureTab(leisureTabs[next]);
+      leisureTabs[next].focus();
+    });
+  });
+
+  get('screening-choose').onclick = () => screeningFile.click();
+  screeningFile.addEventListener('change', () => {
+    const file = screeningFile.files[0];
+    if (!file) return;
+    const previousUrl = screeningUrl;
+    screeningUrl = URL.createObjectURL(file);
+    screeningVideo.src = screeningUrl;
+    if (previousUrl) URL.revokeObjectURL(previousUrl);
+    screeningVideo.hidden = false;
+    get('screening-empty').hidden = true;
+    get('screening-title').textContent = file.name;
+    screeningStatus.textContent = '试播文件只在当前页面播放。';
+    screeningFile.value = '';
+  });
+  screeningVideo.addEventListener('error', () => {
+    screeningStatus.textContent = '这个视频无法播放。可以试试 MP4 或 WebM 文件。';
+  });
+
+  let flipTimer;
+  function resetGame() {
+    clearTimeout(flipTimer);
+    const values = ['○', '◇', '×', '+', '○', '◇', '×', '+'];
+    for (let i = values.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [values[i], values[j]] = [values[j], values[i]];
+    }
+    const board = get('board');
+    const status = get('game-status');
+    board.replaceChildren();
+    status.textContent = '已配对 0 / 4';
+    let first = null;
+    let matched = 0;
+    let locked = false;
+    values.forEach((value, index) => {
+      const card = document.createElement('button');
+      const label = '第 ' + (index + 1) + ' 张牌';
+      const hide = () => {
+        card.textContent = '?';
+        card.setAttribute('aria-label', label + '，未翻开');
+        card.setAttribute('aria-disabled', 'false');
+      };
+      hide();
+      card.type = 'button';
+      card.onclick = () => {
+        if (locked || card.getAttribute('aria-disabled') === 'true') return;
+        card.textContent = value;
+        card.setAttribute('aria-label', label + '，' + value);
+        card.setAttribute('aria-disabled', 'true');
+        const current = {card, value, hide};
+        if (!first) { first = current; return; }
+        const previous = first;
+        first = null;
+        if (previous.value === value) {
+          previous.card.dataset.matched = card.dataset.matched = '';
+          matched++;
+          status.textContent = matched === 4 ? '完成！四组牌都配对了。' : '已配对 ' + matched + ' / 4';
+        } else {
+          locked = true;
+          flipTimer = setTimeout(() => { previous.hide(); hide(); locked = false; }, 650);
+        }
+      };
+      board.append(card);
+    });
+  }
+  get('open-game').onclick = () => { resetGame(); game.showModal(); };
+  get('reset-game').onclick = resetGame;
+  game.addEventListener('close', () => clearTimeout(flipTimer));
+
+  const ledgerKey = 'learntogether-ledger-preview-v1';
+  const ledgerNames = {JPY: '日元', CNY: '人民币'};
+  const ledgerCurrency = get('ledger-currency');
+  const ledgerDialog = get('ledger-dialog');
+  const ledgerForm = get('ledger-form');
+  const ledgerFields = ledgerForm.elements;
+  const ledgerError = get('ledger-form-error');
+  let ledger = {currency: 'JPY', goals: {}, items: []};
+  let ledgerMode = 'entry';
+  let editingItem = null;
+  let editingCurrency = ledger.currency;
+  try {
+    const saved = JSON.parse(localStorage.getItem(ledgerKey));
+    if (saved && saved.goals && Array.isArray(saved.items) && Object.hasOwn(ledgerNames, saved.currency)) ledger = saved;
+  } catch {}
+
+  function localDate() {
+    const date = new Date();
+    return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+      .map((part) => String(part).padStart(2, '0')).join('-');
+  }
+
+  function ledgerScale(currency) {
+    return currency === 'JPY' ? 1 : 100;
+  }
+
+  function money(amount, currency) {
+    return new Intl.NumberFormat('zh-CN', {style: 'currency', currency}).format(amount / ledgerScale(currency));
+  }
+
+  function renderLedger() {
+    const currency = ledger.currency;
+    ledgerCurrency.value = currency;
+    const items = ledger.items.filter((item) => item.currency === currency);
+    const month = localDate().slice(0, 7);
+    const spent = items.reduce((sum, item) => item.kind === 'expense' && item.date.startsWith(month) ? sum + item.amount : sum, 0);
+    const saved = items.reduce((sum, item) => item.kind === 'saving' ? sum + item.amount : sum, 0);
+    const goal = ledger.goals[currency];
+    const progress = get('ledger-progress');
+    get('ledger-spent').textContent = money(spent, currency);
+    get('ledger-saved').textContent = money(saved, currency);
+    get('ledger-goal-value').textContent = goal ? money(goal, currency) : '未设置';
+    progress.hidden = !goal;
+    progress.max = goal || 100;
+    progress.value = saved;
+    get('ledger-progress-label').textContent = goal ? '攒钱目标 · ' + Math.floor(saved / goal * 100) + '%' : '攒钱目标';
+
+    const list = get('ledger-list');
+    list.replaceChildren();
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = '还没有账目。';
+      list.append(empty);
+    }
+    items.reverse().sort((a, b) => b.date.localeCompare(a.date)).forEach((item) => {
+      const saving = item.kind === 'saving';
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'row';
+      row.title = '编辑账目';
+      const label = document.createElement('span');
+      label.className = 'row-text';
+      const name = document.createElement('strong');
+      name.textContent = item.note || (saving ? '存钱' : item.category);
+      const meta = document.createElement('small');
+      meta.textContent = item.date + ' · ' + (saving ? '存钱' : '支出 · ' + item.category);
+      const amount = document.createElement('span');
+      amount.className = saving ? 'ledger-amount saved' : 'ledger-amount';
+      amount.textContent = (saving ? '+' : '−') + money(item.amount, currency);
+      label.append(name, meta);
+      row.append(label, amount);
+      row.onclick = () => openLedgerDialog('entry', item);
+      list.append(row);
+    });
+  }
+
+  function storeLedger(next) {
+    try { localStorage.setItem(ledgerKey, JSON.stringify(next)); }
+    catch { return false; }
+    ledger = next;
+    renderLedger();
+    return true;
+  }
+
+  function updateLedgerCategory() {
+    get('ledger-category').hidden = ledgerMode === 'goal' || ledgerFields.kind.value === 'saving';
+  }
+
+  function openLedgerDialog(mode, item = null) {
+    ledgerMode = mode;
+    editingItem = item;
+    editingCurrency = ledger.currency;
+    const isGoal = mode === 'goal';
+    const scale = ledgerScale(editingCurrency);
+    const currencyName = ledgerNames[editingCurrency];
+    ledgerForm.reset();
+    ledgerError.hidden = true;
+    get('ledger-dialog-title').textContent = isGoal ? '设置攒钱目标' : item ? '编辑账目' : '记一笔';
+    get('ledger-amount-label').textContent = (isGoal ? '目标金额' : '金额') + '（' + currencyName + '）';
+    for (const field of [ledgerFields.kind, ledgerFields.date, ledgerFields.note]) field.closest('label').hidden = isGoal;
+    ledgerFields.date.required = !isGoal;
+    ledgerFields.date.max = localDate();
+    ledgerFields.date.value = item?.date || localDate();
+    const amount = isGoal ? ledger.goals[editingCurrency] : item?.amount;
+    ledgerFields.amount.min = ledgerFields.amount.step = String(1 / scale);
+    ledgerFields.amount.max = '999999999';
+    ledgerFields.amount.value = amount ? String(amount / scale) : '';
+    if (item) {
+      ledgerFields.kind.value = item.kind;
+      if (item.category) ledgerFields.category.value = item.category;
+      ledgerFields.note.value = item.note;
+    }
+    updateLedgerCategory();
+    ledgerDialog.showModal();
+  }
+
+  ledgerFields.kind.addEventListener('change', updateLedgerCategory);
+  get('ledger-new').onclick = () => openLedgerDialog('entry');
+  get('ledger-goal').onclick = () => openLedgerDialog('goal');
+  ledgerCurrency.addEventListener('change', () => {
+    const next = {...ledger, currency: ledgerCurrency.value};
+    if (!storeLedger(next)) {
+      ledger = next;
+      renderLedger();
+    }
+  });
+  ledgerForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const amount = Math.round(ledgerFields.amount.valueAsNumber * ledgerScale(editingCurrency));
+    if (!Number.isSafeInteger(amount) || amount <= 0) return;
+    const next = {...ledger};
+    if (ledgerMode === 'goal') {
+      next.goals = {...ledger.goals, [editingCurrency]: amount};
+    } else {
+      const kind = ledgerFields.kind.value;
+      const item = {
+        currency: editingCurrency, kind, amount, date: ledgerFields.date.value,
+        category: kind === 'expense' ? ledgerFields.category.value : '',
+        note: ledgerFields.note.value.trim(),
+      };
+      next.items = editingItem
+        ? ledger.items.map((existing) => existing === editingItem ? item : existing)
+        : [...ledger.items, item];
+    }
+    if (!storeLedger(next)) {
+      ledgerError.textContent = '当前浏览器无法保存这笔账目。';
+      ledgerError.hidden = false;
+      return;
+    }
+    ledgerDialog.close();
+  });
+  renderLedger();
+</script>
+</body>
 </html>

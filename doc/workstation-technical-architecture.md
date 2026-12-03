@@ -1,21 +1,21 @@
 # 四个仓库的技术架构
 
-配套文档：[产品设计](workstation-product-design.md)。
+配套文档：[产品设计](workstation-product-design.md) · [项目管理](workstation-projects.md)。
 
 ## 仓库与部署
 
 | 仓库 | 技术栈 | 运行边界 |
 | --- | --- | --- |
-| `HelloJocelyn/LearnTogether` | React + Vite + TypeScript，Go `net/http` + SQLite | 私人工作站。应用和 API 由同一私有入口保护，数据库留在服务端 |
+| `HelloJocelyn/LearnTogether` | Vite，当前前端沿用确认过的 HTML，后续按功能迁入 React + TypeScript；Go `net/http`，业务数据计划用 SQLite | 私人工作站。应用和 API 由同一私有入口保护，数据库留在服务端 |
 | `HelloJocelyn/video-player` | React + Vite + TypeScript，Go `net/http` + SQLite 起步 | 独立公开站。上传和发布 API 受保护，视频放对象存储或托管视频平台 |
 | `HelloJocelyn/mini-games` | 云影修仙现有网页版，新共享逻辑优先 TypeScript | 网页独立公开发布，小程序独立发版，Go 服务按联网功能需要再加 |
 | `HelloJocelyn/auth-center` | Rust + Axum + Tokio，使用成熟的 OIDC 实现 | 独立登录域名和数据库，为已注册应用提供统一登录 |
 
 ```mermaid
 flowchart LR
-    Owner["本人"] --> Workstation["私人工作站：React + Go"]
+    Owner["本人"] --> Workstation["私人工作站：Vite + Go"]
     Workstation --> Notebook["Notion：学习大纲与笔记"]
-    Workstation --> PrivateDB["工作站 SQLite：项目与账本"]
+    Workstation --> PrivateDB["计划中的 SQLite：学习缓存与账本"]
     Workstation --> Video["公开视频站"]
     Workstation --> Game["公开小游戏"]
     Video --> Media["对象存储 / 托管视频"]
@@ -28,10 +28,10 @@ GitHub 可见性与运行环境的访问权限分别管理。现有 LearnTogethe
 
 ## 个人工作站实现
 
-- `frontend/` 沿用 Vite 和 React Router。后端版项目管理在 `/workstation/projects`，静态设计原型在 `/personal-preview.html`。原型内部的示例数据与浏览器存储独立于后端。
-- `workstation-backend/` 是新 Go 服务，使用独立的 SQLite 文件。已实现健康检查、项目列表与更新。Notion、账本和投资学习尚未迁入。
+- `frontend/index.html` 是个人站首页，由已确认的原型直接迁入。水面、学习路线、放映游戏和浏览器账本交互沿用原型。原预览入口 `/personal-preview.html` 跳转到首页。接入真实数据时可按功能拆为 React 组件。
+- `workstation-backend/` 保留 Go 服务的本地启动基础。Notion、账本和投资学习尚未接入。四个产品的管理放在仓库文档中。
 - `backend/` 为原共享自习室的 Python/FastAPI 服务。Go 服务不会读取或迁移旧版 SQLite。旧部署继续使用 `v1.0.0`，新旧服务可同时本机运行。
-- 已实现的 API 为 `GET /api/workstation/health`、`GET /api/workstation/projects`、`PUT /api/workstation/projects/{id}`。更新字段为 `status`、`next`、`repo`。
+- 已实现的 Go API 为 `GET /api/workstation/health`。
 - Notion 计划由后端读取已授权的主题页面并缓存。用对象 ID 去重，记录原文链接、更新时间和上次成功同步时间。同步失败时保留上次结果，优先实现一个主题的单向读取，写回保持待定。
 - 账本按最小货币单位存整数，按币种统计，定期备份私有数据库。投资外部资讯以后由独立定时任务采集，优先官方 API 或 RSS，保留出处和发布时间。
 
@@ -57,4 +57,4 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 5174
 ```
 
-Go API 监听 `127.0.0.1:8001`，默认使用 `workstation-backend/workstation.sqlite`，可通过 `WORKSTATION_DB_PATH` 指定文件。Vite 在本地模式下将 `/api/workstation` 转给 Go，旧版 API 仍走 `8000`。打开 [项目管理](http://127.0.0.1:5174/workstation/projects) 或 [静态原型](http://127.0.0.1:5174/personal-preview.html)。本地服务仅供回环地址访问。
+Go API 监听 `127.0.0.1:8001`。Vite 在本地模式下将 `/api/workstation` 转给 Go，旧版 API 仍走 `8000`。打开 [个人站首页](http://127.0.0.1:5174/)。当前首页的示例学习数据和浏览器账本可独立运行，本地 API 仅供回环地址访问。
